@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mala Paris 麻辣巴黎</title>
+<meta name="description" content="Fill a malatang bowl, guess the bill, and pay real Paris prices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<button id="sound" class="chip" aria-pressed="true">Sound on</button>
+
+<main>
+  <section class="screen" id="title">
+    <h1><span lang="zh">麻辣巴黎</span>Mala Paris</h1>
+    <p class="lede">Fill a bowl. Nobody tells you what it weighs. Guess the bill, then pay what Paris really charges.</p>
+    <button class="btn" data-go="shops">Pick a restaurant</button>
+    <p class="best" id="best"></p>
+  </section>
+
+  <section class="screen" id="shops" hidden>
+    <h2 tabindex="-1">Where are we eating? <span lang="zh">去哪家</span></h2>
+    <div id="shop-list"></div>
+    <details class="paper note">
+      <summary>About these prices</summary>
+      <p id="checked"></p>
+      <p>Found, but with no price per 100 g online, so not playable:</p>
+      <ul id="unpriced"></ul>
+      <p>Ingredient weights are game estimates. No broth surcharges were listed, so broth is treated as included. This is a fan game with no link to any restaurant.</p>
+    </details>
+  </section>
+
+  <section class="screen side" id="pick" hidden>
+    <div class="paper">
+      <header><h2 tabindex="-1">Fill your bowl <span lang="zh">选菜</span></h2><p class="shop-line"></p></header>
+      <div id="tabs" role="group" aria-label="Shelf"></div>
+      <div id="trays"></div>
+      <p id="pick-msg" role="status"></p>
+      <footer>
+        <button class="btn ghost" id="undo">Put last one back</button>
+        <button class="btn" id="to-till">Weigh it</button>
+      </footer>
+    </div>
+  </section>
+
+  <section class="screen side" id="till" hidden>
+    <div class="paper">
+      <header><h2 tabindex="-1">What will it cost? <span lang="zh">猜价</span></h2><p class="shop-line"></p></header>
+      <div id="guessing">
+        <p id="heft"></p>
+        <output id="guess-out" for="guess"></output>
+        <input type="range" id="guess" min="1" max="40" step="0.1" value="12" aria-label="Your guess in euros">
+        <footer><button class="btn ghost" data-go="pick">Back to the shelf</button><button class="btn" id="lock">Lock my guess</button></footer>
+      </div>
+      <div id="weighed" hidden>
+        <p id="weighed-msg" role="status"></p>
+        <footer><button class="btn" data-go="broth">Choose the broth</button></footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen side" id="broth" hidden>
+    <div class="paper">
+      <header><h2 tabindex="-1">Choose your pot <span lang="zh">汤底</span></h2><p class="shop-line"></p></header>
+      <div id="broths" role="group" aria-label="Broth"></div>
+      <p class="small" id="broth-note"></p>
+      <h3>Heat <span lang="zh">辣度</span></h3>
+      <div id="spices" role="group" aria-label="Heat"></div>
+      <footer><button class="btn" id="to-bill" disabled>Get the bill</button></footer>
+    </div>
+  </section>
+
+  <section class="screen side" id="bill" hidden>
+    <div id="receipt" tabindex="-1"></div>
+    <div class="after"><button class="btn" id="again">Another bowl here</button><button class="btn ghost light" data-go="shops">Change restaurant</button></div>
+  </section>
+</main>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
