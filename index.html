@@ -18,7 +18,7 @@
 <main>
   <section class="screen" id="title">
     <h1><span lang="zh">麻辣巴黎</span>Mala Paris</h1>
-    <p class="lede">Fill a bowl. Nobody tells you what it weighs. Guess the bill, then pay what Paris really charges.</p>
+    <p class="lede">Walk in, take the tongs and fill a bowl. Nobody tells you what it weighs. Guess the bill, then pay what Paris really charges.</p>
     <button class="btn" data-go="shops">Pick a restaurant</button>
     <p class="best" id="best"></p>
   </section>
@@ -35,17 +35,16 @@
     </details>
   </section>
 
-  <section class="screen side" id="pick" hidden>
-    <div class="paper">
-      <header><h2 tabindex="-1">Fill your bowl <span lang="zh">选菜</span></h2><p class="shop-line"></p></header>
-      <div id="tabs" role="group" aria-label="Shelf"></div>
-      <div id="trays"></div>
-      <p id="pick-msg" role="status"></p>
-      <footer>
-        <button class="btn ghost" id="undo">Put last one back</button>
-        <button class="btn" id="to-till">Weigh it</button>
-      </footer>
-    </div>
+  <section class="screen hud" id="room" hidden>
+    <div class="paper"><p id="goal" role="status"></p><p class="small" id="howto">Walk with the arrow keys or WASD, or tap where you want to go.</p></div>
+    <button class="btn" id="use" hidden></button>
+    <button class="chip leave" data-go="shops">Leave</button>
+  </section>
+
+  <section class="screen hud" id="tongs" hidden>
+    <div class="paper"><p id="tong-msg" role="status"></p></div>
+    <button class="btn ghost light" id="prev-shelf"></button><button class="btn ghost light" id="next-shelf"></button>
+    <button class="btn" id="step-back">Step back</button>
   </section>
 
   <section class="screen side" id="till" hidden>
@@ -55,7 +54,7 @@
         <p id="heft"></p>
         <output id="guess-out" for="guess"></output>
         <input type="range" id="guess" min="1" max="40" step="0.1" value="12" aria-label="Your guess in euros">
-        <footer><button class="btn ghost" data-go="pick">Back to the shelf</button><button class="btn" id="lock">Lock my guess</button></footer>
+        <footer><button class="btn ghost" id="to-room">Back to the shelf</button><button class="btn" id="lock">Lock my guess</button></footer>
       </div>
       <div id="weighed" hidden>
         <p id="weighed-msg" role="status"></p>
@@ -71,7 +70,7 @@
       <p class="small" id="broth-note"></p>
       <h3>Heat <span lang="zh">辣度</span></h3>
       <div id="spices" role="group" aria-label="Heat"></div>
-      <footer><button class="btn" id="to-bill" disabled>Get the bill</button></footer>
+      <footer><button class="btn" id="to-seat" disabled>Take my number</button></footer>
     </div>
   </section>
 
@@ -81,11 +80,12 @@
   </section>
 </main>
 
-<canvas id="fx" aria-hidden="true"></canvas>
 <script src="js/data.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/room.js"></script>
+<script src="js/tongs.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ const Sound = (() => {
   return {
     grab: () => tone(900, 1300, .06, 'triangle', .06),
     plop: () => tone(260 + Math.random() * 120, 90, .16, 'sine', .18),
+    step: () => tone(170, 110, .05, 'triangle', .035),
     back: () => tone(300, 620, .12, 'sine', .1),
     thud: () => tone(120, 45, .3, 'sine', .3),
     tick: () => tone(1500, 1400, .03, 'square', .025),

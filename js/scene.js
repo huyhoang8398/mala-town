@@ -3,8 +3,8 @@
 const Scene = (() => {
   const TAU = Math.PI * 2, INK = '#0d2629', RED = '#d8402b', GOLD = '#e9b44c';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stage = document.getElementById('stage'), fx = document.getElementById('fx');
-  const c = stage.getContext('2d'), f = fx.getContext('2d');
+  const stage = document.getElementById('stage');
+  const c = stage.getContext('2d');
   const lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a);
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const rgb = (v, a = 1) => `rgba(${v.map(Math.round)},${a})`;
@@ -14,8 +14,8 @@ const Scene = (() => {
   let W, H, dpr, layers = [], t = 0, last = 0, mode = 'title', pointer = 0, sway = 0;
   const bowl = { x: 0, y: 0, r: 100, squash: 0, vs: 0 }, goal = { x: 0, y: 0, r: 100 };
   const broth = { level: 0, want: 0, col: [0, 0, 0], to: [0, 0, 0], pour: 0, spice: 0, dry: false };
-  let table = 0, scaleShow = 0, readout = '– – –', fxDirty = false;
-  let pieces = [], flights = [], steam = [], drops = [], bubbles = [];
+  let clear = false, table = 0, scaleShow = 0, readout = '– – –', inside = {};
+  let pieces = [], steam = [], drops = [], bubbles = [];
 
   /* ---------- background, pre-rendered as stacked sheets of paper ---------- */
   function sheet(depth, draw) {
@@ -93,6 +93,17 @@ const Scene = (() => {
     ];
   }
 
+  function interior(kind) { // till: slate bricks and a shelf; table: wood slats
+    return inside[kind] ||= sheet(12, g => {
+      g.shadowColor = 'transparent';
+      if (kind === 'wood') { g.fillStyle = '#7d4a29'; g.fillRect(-60, 0, W + 120, H); for (let x = -60, i = 0; x < W + 60; x += 34, i++) { g.fillStyle = i % 2 ? '#a26a3b' : '#96602f'; g.fillRect(x, 0, 24, H); } return; }
+      g.fillStyle = '#17232a'; g.fillRect(-60, 0, W + 120, H); const bw = 110, bh = 44;
+      for (let r = 0; r * bh < H; r++) for (let i = -1; i * bw < W + 120; i++) box(g, i * bw + (r % 2) * bw / 2 + 2 - 60, r * bh + 2, bw - 5, bh - 5, 3, ['#30414a', '#2a3a43', '#374a53'][(r * 5 + i * 2 + 9) % 3]);
+      const y = H * (W > 820 ? .27 : .125); g.fillStyle = '#a8673a'; g.fillRect(-60, y, W * .62, 13); // cups on the shelf
+      for (let x = 14; x < W * .55 - 60; x += 46) box(g, x, y - 36, 28, 36, [3, 3, 9, 9], (x / 46 | 0) % 3 ? 'rgba(205,228,228,.55)' : '#cf6040');
+    });
+  }
+
   /* ---------- props ---------- */
   function lanterns(g) {
     const n = Math.max(4, Math.round(W / 190)), y0 = 6;
@@ -126,16 +137,16 @@ const Scene = (() => {
     if (scaleShow < .01) return;
     const { x, r } = bowl, y = bowl.y + r * .84 + (1 - scaleShow) * H * .6;
     disc(g, x, y + r * .56, r * .95, r * .1, 'rgba(20,5,10,.35)');
-    disc(g, x, y, r * .8, r * .1, '#cfe0d2'); g.fillStyle = '#9dbcae'; g.fillRect(x - r * .14, y + r * .05, r * .28, r * .12);
-    box(g, x - r * .74, y + r * .13, r * 1.48, r * .42, r * .08, '#2f7a6b'); box(g, x - r * .74, y + r * .13, r * 1.48, r * .08, r * .04, '#3f9382');
-    box(g, x - r * .44, y + r * .25, r * .88, r * .24, r * .04, INK);
-    g.fillStyle = '#ffb347'; g.font = `700 ${r * .19}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(readout + ' g', x, y + r * .378);
+    box(g, x - r * .82, y - r * .06, r * 1.64, r * .13, r * .03, '#b9c5c6'); box(g, x - r * .82, y - r * .06, r * 1.64, r * .05, r * .03, '#dfe8e8');
+    box(g, x - r * .8, y + r * .09, r * 1.6, r * .46, r * .06, '#f4f1e8'); box(g, x - r * .8, y + r * .48, r * 1.6, r * .07, [0, 0, r * .06, r * .06], '#cfc9b8');
+    box(g, x - r * .46, y + r * .2, r * .92, r * .28, r * .03, '#56645a'); box(g, x - r * .43, y + r * .225, r * .86, r * .23, r * .02, '#b4c9a6');
+    g.fillStyle = INK; g.font = `700 ${r * .19}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(readout + ' g', x, y + r * .345);
   }
 
   /* ---------- bowl ---------- */
   function restingPlace(p, i, n) { // the heap spreads and grows as n rises
-    const fill = Math.min(1, n / 28), spread = p.u * (.52 + .26 * fill);
+    const fill = Math.min(1, n / 45), spread = p.u * (.52 + .26 * fill);
     const lift = -.13 + fill * .1 + (1 - p.u * p.u) * .36 * fill * (i / Math.max(1, n));
     return { x: Math.cos(p.a) * spread * bowl.r * .93, y: Math.sin(p.a) * spread * bowl.r * .385 - lift * bowl.r };
   }
@@ -160,17 +171,18 @@ const Scene = (() => {
     const body = new Path2D(); body.moveTo(-R, 0);
     body.bezierCurveTo(-R * .97, R * .5, -R * .62, R * .74, -R * .4, R * .78); body.lineTo(-R * .37, R * .86); body.quadraticCurveTo(0, R * .95, R * .37, R * .86);
     body.lineTo(R * .4, R * .78); body.bezierCurveTo(R * .62, R * .74, R * .97, R * .5, R, 0); body.closePath();
-    g.fillStyle = '#fbf4e2'; g.fill(body);
-    g.save(); g.clip(body); disc(g, R * .75, R * .3, R * .5, R * .9, 'rgba(60,110,110,.16)', .3);
-    g.strokeStyle = '#2b6f8f'; g.lineWidth = R * .03; g.beginPath(); g.ellipse(0, R * .1, R, ry * 1.02, 0, 0, Math.PI); g.stroke();
-    for (const [a, s] of [[1.57, 1], [.88, .7], [2.26, .7]]) peony(g, Math.cos(a) * R * .86, Math.sin(a) * ry * .9 + R * .25, s * R / 100);
+    g.fillStyle = clear ? '#d5e4e3' : '#fbf4e2'; g.fill(body);
+    g.save(); g.clip(body); if (clear) { disc(g, 0, R * .2, R * .8, R * .5, '#c2d5d4'); disc(g, -R * .62, R * .32, R * .06, R * .24, 'rgba(255,255,255,.75)', -.5); }
+    disc(g, R * .75, R * .3, R * .5, R * .9, 'rgba(60,110,110,.16)', .3);
+    if (!clear) { g.strokeStyle = '#2b6f8f'; g.lineWidth = R * .03; g.beginPath(); g.ellipse(0, R * .1, R, ry * 1.02, 0, 0, Math.PI); g.stroke();
+    for (const [a, s] of [[1.57, 1], [.88, .7], [2.26, .7]]) peony(g, Math.cos(a) * R * .86, Math.sin(a) * ry * .9 + R * .25, s * R / 100); }
     g.restore();
 
-    disc(g, 0, 0, R, ry, '#fffaf0'); g.strokeStyle = '#2b6f8f'; g.lineWidth = R * .025; g.stroke();
-    disc(g, 0, R * .012, rx, iy, '#d9cfb8');
+    disc(g, 0, 0, R, ry, clear ? '#f4fbfa' : '#fffaf0'); g.strokeStyle = clear ? '#a9c0bf' : '#2b6f8f'; g.lineWidth = R * .025; g.stroke();
+    disc(g, 0, R * .012, rx, iy, clear ? '#b3c7c6' : '#d9cfb8');
     // clip to the bowl mouth: open above, cut by the front rim below
     g.save(); g.beginPath(); g.ellipse(0, R * .012, rx, iy, 0, 0, Math.PI); g.lineTo(-rx, -H * 2); g.lineTo(rx, -H * 2); g.closePath(); g.clip();
-    disc(g, 0, R * .13, rx * .72, iy * .62, '#ece3cd');
+    disc(g, 0, R * .13, rx * .72, iy * .62, clear ? '#d0dfde' : '#ece3cd');
 
     const L = broth.level, n = pieces.length, cut = Math.floor(n * .45);
     const liquid = a => { if (L < .01) return; const k = (broth.dry ? .7 : 1) * (.55 + .42 * L); disc(g, 0, R * (.13 - .1 * L), rx * k, iy * k, rgb(broth.col, a)); };
@@ -220,31 +232,13 @@ const Scene = (() => {
       g.drawImage(Sprites.get(id), -s / 2, -s / 2, s, s); g.restore();
     });
   }
-  function drawFlights(dt) { // tongs carry a grab from the tray, above the DOM
-    if (!flights.length && !fxDirty) return;
-    f.clearRect(0, 0, W, H); fxDirty = flights.length > 0;
-    flights = flights.filter(q => {
-      q.k = Math.min(1, q.k + dt / (calm ? .01 : .42));
-      const e = q.k < .5 ? 2 * q.k * q.k : 1 - (2 - 2 * q.k) ** 2 / 2, s = lerp(q.s, bowl.r * .46, e);
-      const tx = Math.cos(q.p.a) * q.p.u * bowl.r * .4;
-      f.save(); f.translate(lerp(q.x, bowl.x + tx, e), lerp(q.y, bowl.y - bowl.r * .85, e) - Math.sin(e * Math.PI) * 70);
-      f.drawImage(Sprites.get(q.p.id), -s / 2, -s / 2, s, s);
-      for (const d of [-1, 1]) {
-        f.save(); f.translate(s * .25, -s * .9); f.rotate(.35 + d * (q.k > .9 ? .36 : .16)); f.fillStyle = d < 0 ? '#c9d8d2' : '#eef4ee';
-        f.beginPath(); f.moveTo(-5, -s * .9); f.lineTo(5, -s * .9); f.lineTo(6 * d + 5, s * .75); f.lineTo(6 * d - 5, s * .75); f.fill(); f.restore();
-      }
-      f.restore();
-      if (q.k < 1) return true;
-      pieces.push(Object.assign(q.p, { x: tx, y: 0, z: bowl.r * .85 })); return false;
-    });
-  }
-
   /* ---------- simulation ---------- */
   function step(dt) {
     const k = 1 - Math.exp(-dt * 6);
     for (const q of ['x', 'y', 'r']) bowl[q] = lerp(bowl[q], goal[q], k);
     sway = lerp(sway, calm ? 0 : pointer, k * .5);
-    table = lerp(table, mode === 'title' || mode === 'shops' ? 0 : 1, k); scaleShow = lerp(scaleShow, mode === 'till' ? 1 : 0, k);
+    table = lerp(table, mode === 'title' || mode === 'shops' ? 0 : 1, k);
+    clear = mode === 'tongs' || mode === 'till'; scaleShow = lerp(scaleShow, mode === 'till' ? 1 : 0, k);
     bowl.vs += (-bowl.squash * 260 - bowl.vs * 14) * dt; bowl.squash += bowl.vs * dt;
     for (const p of pieces) {
       if (p.z > 0 || p.v) {
@@ -262,42 +256,48 @@ const Scene = (() => {
   }
   function frame(now) {
     const dt = Math.max(0, Math.min(.034, (now - last) / 1000)); last = now; t += dt; step(dt);
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (const l of layers) c.drawImage(l.k, -l.pad - sway * l.depth, 0, W + l.pad * 2, H);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); requestAnimationFrame(frame);
+    if (mode === 'room') return Room.draw(c, dt, W, H, dpr);
+    if (mode === 'tongs') { Tongs.back(c, dt); drawBowl(c); return Tongs.front(c); }
+    const indoors = mode === 'till' || mode === 'broth' || mode === 'bill';
+    for (const l of indoors ? [interior(mode === 'bill' ? 'wood' : 'brick')] : layers) c.drawImage(l.k, -l.pad - sway * l.depth, 0, W + l.pad * 2, H);
     lanterns(c); drawTable(c); drawScale(c);
     if (mode !== 'shops') { drawBowl(c); if (mode === 'title') juggle(c); drawSteam(c); }
-    drawFlights(dt); requestAnimationFrame(frame);
   }
   function place() {
     const wide = W > 820, till = mode === 'till', set = (x, y, r) => Object.assign(goal, { x, y, r });
     if (mode === 'title') wide ? set(W * .7, H * .7, Math.min(W * .2, H * .29)) : set(W / 2, H * .78, Math.min(W * .36, H * .17));
     else if (mode === 'shops') set(W / 2, H * 1.5, 120);
+    else if (mode === 'tongs') wide ? set(W * .82, H * .52, Math.min(W * .155, H * .3)) : set(W / 2, H * .7, Math.min(W * .34, H * .15));
     else if (wide) set(W * .27, H * (till ? .46 : .54), Math.min(W * .21, H * .31));
     else set(W / 2, H * (till ? .22 : .27), Math.min(W * .33, H * (till ? .125 : .155)));
   }
   function resize() {
     W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
-    for (const k of [stage, fx]) { k.width = W * dpr; k.height = H * dpr; }
-    f.setTransform(dpr, 0, 0, dpr, 0, 0); build(); place();
+    stage.width = W * dpr; stage.height = H * dpr; inside = {}; build(); place(); if (mode === 'tongs') Tongs.layout(W, H);
   }
   addEventListener('resize', resize);
   addEventListener('pointermove', e => { pointer = e.clientX / W - .5; });
   resize(); Object.assign(bowl, goal); requestAnimationFrame(frame);
 
   return {
-    setMode(m) { mode = m; place(); },
-    /* Animate one grab from a tray's screen rect into the bowl; uid links it to game state. */
-    drop(id, uid, rect) {
-      flights.push({ x: rect.left + rect.width / 2, y: rect.top + rect.height * .4, s: rect.width * .6, k: 0,
-        p: { id, uid, a: rand(0, TAU), u: Math.sqrt(Math.random()), rot: rand(-.7, .7), z: 0, v: 0, sq: 0, sv: 0 } });
+    setMode(m) { const jump = mode === 'room'; mode = m; place(); if (jump) Object.assign(bowl, goal); },
+    /* Let a piece fall into the bowl from a screen point; uid links it to game state. */
+    add(id, uid, x, y) {
+      // land near the drop point, rolling toward whichever nearby spot is least crowded
+      const cx = Math.max(-.6, Math.min(.6, (x - bowl.x) / bowl.r)), room = .35 + Math.min(.45, pieces.length / 60), recent = pieces.slice(-24);
+      let best = null;
+      for (let i = 0; i < 10; i++) {
+        const dx = cx + rand(-room, room), dy = rand(-1, 1) * (room + .2), len = Math.max(1, Math.hypot(dx, dy)), q = [dx / len, dy / len];
+        const gap = Math.min(9, ...recent.map(p => Math.hypot(Math.cos(p.a) * p.u - q[0], Math.sin(p.a) * p.u - q[1]))); if (!best || gap > best.gap) best = { q, gap };
+      }
+      pieces.push({ id, uid, a: Math.atan2(best.q[1], best.q[0]), u: Math.hypot(...best.q), rot: rand(-.7, .7), x: x - bowl.x, y: 0, z: Math.max(bowl.r * .3, bowl.y - y), v: 0, sq: 0, sv: 0 });
     },
-    remove(uid) { pieces = pieces.filter(p => p.uid !== uid); flights = flights.filter(q => q.p.uid !== uid); fxDirty = true; },
-    /* uid of the topmost piece under a screen point, or null */
-    hit(x, y) {
-      for (let i = pieces.length - 1; i >= 0; i--) { const p = pieces[i]; if (Math.hypot(bowl.x + p.x - x, bowl.y + p.y - y) < bowl.r * .17) return p.uid; }
-      return null;
-    },
-    clear() { pieces = []; flights = []; steam = []; drops = []; fxDirty = true; broth.level = broth.want = broth.pour = broth.spice = 0; },
+    remove(uid) { pieces = pieces.filter(p => p.uid !== uid); },
+    /* uids of up to `max` topmost pieces within `rad` of a screen point */
+    near(x, y, rad, max) { return pieces.filter(p => Math.hypot(bowl.x + p.x - x, bowl.y + p.y - y) < rad).slice(-max).map(p => p.uid); },
+    overBowl(x, y) { return Math.abs(x - bowl.x) < bowl.r * .95 && y > bowl.y - bowl.r * 1.3 && y < bowl.y + bowl.r * .6; },
+    clear() { pieces = []; steam = []; drops = []; broth.level = broth.want = broth.pour = broth.spice = 0; },
     pour(b) {
       broth.to = hex(b.color); if (broth.level < .02) broth.col = [...broth.to];
       broth.dry = !!b.dry; broth.want = 1; broth.pour = b.dry ? 0 : 1; if (!b.dry) Sound.pour();

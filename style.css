@@ -8,8 +8,9 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #123b3e; color: var(--text); font: 16px/1.5 var(--body); }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-#stage { touch-action: manipulation; }
-#fx { pointer-events: none; z-index: 5; }
+#stage { touch-action: none; }
+[data-screen=tongs] #stage { cursor: none; }
+[data-screen=room] #stage { cursor: pointer; }
 main { position: fixed; inset: 0; pointer-events: none; }
 main button, main input, main a, main details, .paper, #receipt, #shops { pointer-events: auto; }
 h1, h2, h3, p, ul { margin: 0; }
@@ -69,17 +70,10 @@ button { cursor: pointer; }
 footer { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; padding-bottom: 5px; }
 .side .paper > footer { position: sticky; bottom: -26px; margin: 0 -26px -26px; padding: 10px 26px 24px; background: var(--paper); }
 
-#tabs { display: flex; gap: 6px; border-bottom: 3px solid var(--red); }
-#tabs button { flex: 1; border: 0; background: var(--paper-2); padding: 7px 4px; font-size: 14px; line-height: 1.25; border-radius: 8px 8px 0 0; }
-#tabs button b { display: block; font: 21px/1.15 var(--display); }
-#tabs [aria-pressed=true] { background: var(--red); color: #fff6e4; }
-#trays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.tray { position: relative; border: 0; border-radius: 10px; padding: 6px 6px 9px; background: #d5e3d3; box-shadow: inset 0 0 0 3px #a9c4b1, inset 0 7px 0 3px #bcd2c0; font-size: 15px; line-height: 1.25; }
-.tray img { display: block; width: min(98px, 78%, 11.5vh); margin: 0 auto; transition: transform .18s cubic-bezier(.3, 1.8, .5, 1); }
-.tray:hover img { transform: translateY(-6px) rotate(-5deg); } .tray:active img { transform: scale(.88); }
-.tray span { display: block; font-size: 14px; color: #3c5a50; }
-.tray i { position: absolute; top: 7px; right: 7px; min-width: 26px; padding: 2px 6px; border-radius: 99px; background: var(--red); color: #fff; font: 700 14px/22px var(--body); }
-#pick-msg { min-height: 1.5em; font-size: 15px; color: var(--muted); }
+/* room and tongs: a bar along the bottom, the canvas stays free */
+.hud { top: auto; animation: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 0 150px 18px 24px; }
+.hud .paper { --s: 9px; padding: 12px 24px; max-width: 620px; } #goal, #tong-msg { font-weight: 700; }
+.chip.leave { right: auto; left: 14px; }
 
 /* till: the guess slider is an abacus rod */
 #guessing, #weighed { display: flex; flex-direction: column; gap: 16px; }
@@ -121,9 +115,10 @@ footer { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; p
   .side > .paper { max-height: 57%; padding: 18px 16px 14px; gap: 11px; mask: none; }
   .side .paper > footer { bottom: -14px; margin: 0 -16px -14px; padding: 8px 16px 16px; }
   .side header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; } .shop-line { font-size: 13px; margin: 0; }
-  .tray { font-size: 13px; } .tray img { width: min(62px, 9vh); } #trays { gap: 7px; }
-  #tabs button { font-size: 12px; } .btn { font-size: 18px; padding: 13px 16px; }
+  .btn { font-size: 18px; padding: 13px 16px; }
   #guess-out { font-size: 58px; } .pot::before { width: 58px; height: 38px; } .pot { font-size: 13px; }
+  .hud { padding: 0 10px 12px; gap: 8px; } .hud .paper { width: 100%; padding: 9px 16px; font-size: 14px; text-align: center; } .hud .small { font-size: 13px; }
+  .chip.leave { left: 10px; }
   #bill { padding: 44vh 14px 16px; justify-content: flex-start; gap: 14px; }
   .chip { bottom: auto; top: 10px; right: 10px; }
 }

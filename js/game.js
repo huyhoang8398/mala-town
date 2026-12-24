@@ -1,9 +1,10 @@
-/* Game flow: title → shops → pick → till → broth → bill. Owns state and the DOM. */
+/* Game flow: title → shops → room ⇄ tongs → till → broth → room → bill.
+   Owns state and the DOM; Room and Tongs report back through their `on` callbacks. */
 (() => {
   const $ = id => document.getElementById(id);
   const euro = n => '€' + n.toFixed(2);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const state = { screen: 'title', shop: null, bowl: [], tab: 'veg', guess: null, broth: null, spice: 1 };
+  const state = { screen: 'title', shop: null, bowl: [], phase: 'bowl', shelf: 0, guess: null, broth: null, spice: 1 };
   let uid = 0;
   const grams = () => state.bowl.reduce((s, b) => s + b.g, 0);
 
@@ -17,7 +18,8 @@
 
   const enter = {
     shops() { resetBowl(); },
-    pick() { renderTrays(); say('Tap a tray to grab some. Tap a piece in the bowl to put it back.'); },
+    room() { document.activeElement?.blur(); renderRoom(); },
+    tongs() { document.activeElement?.blur(); renderTongs(); },
     till() {
       $('guessing').hidden = false; $('weighed').hidden = true; Scene.readout('– – –');
       // a vague hint: the true weight sits somewhere random inside a 200 g band
@@ -30,18 +32,18 @@
       $('broths').replaceChildren(...broths.map(id => {
         const b = BROTHS[id], n = el('button', 'pot', `<b lang="zh">${b.zh}</b>${b.name}`); n.style.setProperty('--c', b.color);
         n.setAttribute('aria-pressed', 'false');
-        n.onclick = () => { state.broth = id; press($('broths'), n); Scene.pour(b); Scene.spice(state.spice, b.oily); $('to-bill').disabled = false; };
+        n.onclick = () => { state.broth = id; press($('broths'), n); Scene.pour(b); Scene.spice(state.spice, b.oily); $('to-seat').disabled = false; };
         return n;
       }));
-      $('to-bill').disabled = true;
+      $('to-seat').disabled = true;
       press($('spices'), $('spices').children[state.spice]);
     },
     bill: renderBill,
   };
   const press = (group, on) => { for (const b of group.children) b.setAttribute('aria-pressed', String(b === on)); };
-  const say = msg => { $('pick-msg').textContent = msg; };
 
-  function resetBowl() { state.bowl = []; state.guess = state.broth = null; state.spice = 1; Scene.clear(); }
+  function resetBowl() { state.bowl = []; state.guess = state.broth = null; state.spice = 1; state.phase = 'bowl'; Scene.clear(); }
+  function enterShop() { resetBowl(); Room.enterShop(state.shop); go('room'); }
 
   /* ---------- shops ---------- */
   function showBest() {
@@ -53,47 +55,67 @@
     const open = el('button', 'open', `<span class="sign">${s.name}<span lang="zh">${s.zh}</span></span><span class="awning"></span>
       <span class="price">${euro(s.price)} <small>/ 100 g</small></span>
       <span class="where">${s.address}${s.min ? `<br>${s.min} g minimum` : ''}</span>`);
-    open.onclick = () => { state.shop = s; for (const l of document.querySelectorAll('.shop-line')) l.textContent = `${s.name}, ${euro(s.price)} / 100 g${s.min ? `, ${s.min} g minimum` : ''}`; go('pick'); };
+    open.onclick = () => { state.shop = s; for (const l of document.querySelectorAll('.shop-line')) l.textContent = `${s.name}, ${euro(s.price)} / 100 g${s.min ? `, ${s.min} g minimum` : ''}`; enterShop(); };
     const src = el('a', '', `Source: ${s.src}`); src.href = s.url; src.target = '_blank'; src.rel = 'noopener';
     card.append(open, src); return card;
   }));
   $('checked').textContent = `Prices were collected online on ${CHECKED} from listings, articles and visitor posts, some of them from 2024. Restaurants may have changed them since, and this list may not be complete.`;
   $('unpriced').append(...UNPRICED.map(u => el('li', '', `${u.name}, ${u.address} (${u.note})`)));
 
-  /* ---------- pick ---------- */
-  $('tabs').append(...CATEGORIES.map(cat => {
-    const b = el('button', '', `<b lang="zh">${cat.zh}</b>${cat.name}`);
-    b.onclick = () => { state.tab = cat.id; renderTrays(); }; return b;
-  }));
-  function renderTrays() {
-    const i = CATEGORIES.findIndex(c => c.id === state.tab); press($('tabs'), $('tabs').children[i]);
-    $('trays').replaceChildren(...CATEGORIES[i].items.map(it => {
-      const b = el('button', 'tray', `<img alt="" src="${Sprites.url(it.id)}">${it.name}<span lang="zh">${it.zh}</span><i hidden></i>`);
-      b.dataset.id = it.id; b.onclick = () => grab(it, b); return b;
-    }));
-    counts();
+  /* ---------- room ---------- */
+  const SHELVES = CATEGORIES.map((_, i) => 'shelf' + i);
+  const isTable = id => id.startsWith('table');
+  const label = id => id === 'rack' ? 'Take a bowl and tongs' : id === 'till' ? 'Weigh my bowl' : isTable(id) ? 'Sit here' : `Open ${CATEGORIES[+id[5]].name.toLowerCase()}`;
+  function renderRoom() {
+    const goals = { bowl: 'First, take a bowl and tongs from the rack on the left.', fill: state.bowl.length ? 'Keep filling from the fridge, or take your bowl to the till.' : 'Go to the fridge and fill your bowl.', seat: 'Your number is ready. Pick a free table.' };
+    $('goal').textContent = goals[state.phase]; $('howto').hidden = state.phase !== 'bowl';
+    Room.setActive({ bowl: ['rack'], fill: state.bowl.length ? [...SHELVES, 'till'] : SHELVES, seat: Object.keys(Room.stations).filter(isTable) }[state.phase]);
+    Room.carry(state.phase === 'fill' ? 'clear' : null, state.bowl.map(b => b.id)); $('use').hidden = true;
   }
-  function counts() {
-    for (const b of $('trays').children) { const n = state.bowl.filter(x => x.id === b.dataset.id).length, i = b.querySelector('i'); i.hidden = !n; i.textContent = n; }
-    $('undo').disabled = $('to-till').disabled = !state.bowl.length;
+  Room.on.near = id => { $('use').hidden = !id; if (id) $('use').textContent = label(id); };
+  Room.on.use = id => {
+    if (state.screen !== 'room') return;
+    Room.stopKeys();
+    if (id === 'rack') { state.phase = 'fill'; Sound.grab(); renderRoom(); }
+    else if (id === 'till') go('till');
+    else if (isTable(id)) { $('use').hidden = true; $('goal').textContent = 'Here it comes…'; Room.sit(id, () => { if (state.screen === 'room') go('bill'); }); }
+    else { state.shelf = +id[5]; go('tongs'); }
+  };
+  $('use').onclick = () => Room.near && Room.on.use(Room.near);
+
+  /* ---------- tongs ---------- */
+  function renderTongs() {
+    const n = CATEGORIES.length, i = state.shelf; Tongs.open(CATEGORIES[i]);
+    $('prev-shelf').textContent = '← ' + CATEGORIES[(i + n - 1) % n].name; $('next-shelf').textContent = CATEGORIES[(i + 1) % n].name + ' →';
+    Tongs.on.say('Press and hold to squeeze the tongs, carry, then let go over the bowl.');
   }
-  function grab(it, tray) {
-    const g = Math.round(it.g * (.82 + Math.random() * .36)); // no two grabs weigh the same
-    if (state.bowl.length >= MAX_PIECES || grams() + g > MAX_GRAMS) return say('The bowl is full. Put something back, or go and weigh it.');
-    const piece = { uid: ++uid, id: it.id, g }; state.bowl.push(piece);
-    Scene.drop(it.id, piece.uid, tray.getBoundingClientRect()); Sound.grab(); say(`${it.name} in the bowl.`); counts();
-  }
-  function putBack(id) {
-    const i = state.bowl.findIndex(b => b.uid === id); if (i < 0) return;
-    const [b] = state.bowl.splice(i, 1); Scene.remove(id); Sound.back(); say(`${ITEMS[b.id].name} back on the shelf.`); counts();
-  }
-  $('undo').onclick = () => state.bowl.length && putBack(state.bowl.at(-1).uid);
-  $('stage').addEventListener('pointerdown', e => { if (state.screen === 'pick') { const id = Scene.hit(e.clientX, e.clientY); if (id) putBack(id); } });
-  $('to-till').onclick = () => go('till');
+  const turn = d => () => { Tongs.close(); state.shelf = (state.shelf + d + CATEGORIES.length) % CATEGORIES.length; renderTongs(); };
+  $('prev-shelf').onclick = turn(-1); $('next-shelf').onclick = turn(1);
+  $('step-back').onclick = () => { Tongs.close(); go('room'); };
+  Tongs.on.say = msg => { $('tong-msg').textContent = msg; };
+  Tongs.on.drop = (p, x, y) => {
+    if (state.bowl.length >= MAX_PIECES || grams() + p.g > MAX_GRAMS) { Tongs.on.say('The bowl is full. Take something out, or go and weigh it.'); return false; }
+    const piece = { uid: ++uid, id: p.id, g: p.g }; state.bowl.push(piece); Scene.add(p.id, piece.uid, x, y); return true;
+  };
+  Tongs.on.lift = (x, y, rad) => Scene.near(x, y, rad, 3).map(id => { const [b] = state.bowl.splice(state.bowl.findIndex(q => q.uid === id), 1); Scene.remove(id); return { id: b.id, g: b.g }; });
+
+  /* ---------- input for the two canvas screens ---------- */
+  const stage = $('stage');
+  stage.addEventListener('pointerdown', e => { if (state.screen === 'room') Room.tap(e.clientX, e.clientY); if (state.screen === 'tongs') { stage.setPointerCapture(e.pointerId); Tongs.down(e); } });
+  stage.addEventListener('pointermove', e => { if (state.screen === 'tongs') Tongs.move(e); });
+  for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { if (state.screen === 'tongs') Tongs.up(); });
+  addEventListener('keydown', e => {
+    const onButton = document.activeElement?.tagName === 'BUTTON';
+    if (state.screen === 'room') { if ((e.code === 'KeyE' || (e.code === 'Enter' && !onButton)) && !e.repeat && Room.near) Room.on.use(Room.near); else if (!Room.key(e.code, true)) return; e.preventDefault(); }
+    if (state.screen === 'tongs' && !(e.code === 'Space' && (onButton || e.repeat)) && Tongs.key(e.code, true)) e.preventDefault();
+  });
+  addEventListener('keyup', e => { Room.key(e.code, false); if (e.code !== 'Space') Tongs.key(e.code, false); });
+  addEventListener('blur', () => Room.stopKeys());
 
   /* ---------- till ---------- */
   const showGuess = () => { $('guess-out').textContent = euro(+$('guess').value); };
   $('guess').oninput = () => { showGuess(); Sound.tick(); };
+  $('to-room').onclick = () => go('room');
   $('lock').onclick = () => {
     state.guess = +$('guess').value; $('guessing').hidden = true; $('weighed').hidden = false;
     $('weighed-msg').textContent = `Your guess is locked at ${euro(state.guess)}. The scale is settling…`;
@@ -111,7 +133,7 @@
     const b = el('button', '', `<b lang="zh">${s.zh}</b>${s.name}`);
     b.onclick = () => { state.spice = i; press($('spices'), b); Scene.spice(i, state.broth && BROTHS[state.broth].oily); Sound.grab(); }; return b;
   }));
-  $('to-bill').onclick = () => go('bill');
+  $('to-seat').onclick = () => { state.phase = 'seat'; go('room'); };
 
   /* ---------- bill ---------- */
   function renderBill() {
@@ -131,7 +153,7 @@
     for (let i = 0; i < 17; i++) setTimeout(Sound.tick, i * 100);
     setTimeout(() => { if (off / total <= .08) Sound.win(); else Sound.thud(); }, 1850);
   }
-  $('again').onclick = () => { resetBowl(); go('pick'); };
+  $('again').onclick = enterShop;
 
   for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go));
   const soundLabel = () => { $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(Sound.on)); };

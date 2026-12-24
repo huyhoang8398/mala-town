@@ -10,8 +10,8 @@ const SHOPS = [
     price: 2.99, min: 400, color: '#b8456b', broths: ['pepper', 'tomato', 'vegchicken', 'dry'], brothNote: null,
     src: 'Zepros Resto, Nov 2024', url: 'https://resto.zepros.fr/service-table/chaines-groupes/miss-gu-veut-populariser-malatang' },
   { id: 'malatown3', name: 'Mala Town', zh: '俏厨娘麻辣烫', arr: '3e', address: '44 rue de Turbigo, 75003',
-    price: 3.19, min: null, color: '#d8402b', broths: ['bone', 'mala', 'tomato', 'mushroom', 'tomyum'], brothNote: null,
-    src: 'Paris à tout prix, May 2026', url: 'https://parisatoutprix.fr/ou-manger-le-meilleur-malatang-de-paris-test-de-mala-town-paris-3/' },
+    price: 3.19, min: 300, color: '#d8402b', broths: ['bone', 'mala', 'tomato', 'mushroom', 'tomyum'], brothNote: null,
+    src: 'Paris à tout prix, May 2026 (menu board and till photos)', url: 'https://parisatoutprix.fr/ou-manger-le-meilleur-malatang-de-paris-test-de-mala-town-paris-3/' },
   { id: 'ygf', name: 'YGF Malatang', zh: '杨国福麻辣烫', arr: '13e', address: '129 bis avenue de Choisy, 75013',
     price: 3.19, min: 400, color: '#e07a2f', broths: ['bone', 'tomato', 'tomyum', 'coconut', 'sesame', 'dry'], brothNote: null,
     src: 'Mange Passion on TikTok, 2024', url: 'https://www.tiktok.com/@mange_passion/video/7404513972684131616' },
@@ -51,38 +51,45 @@ const SPICE = [
   { name: 'None', zh: '不辣' }, { name: 'Mild', zh: '微辣' }, { name: 'Medium', zh: '中辣' }, { name: 'Fierce', zh: '特辣' },
 ];
 
-/* g = typical weight of one grab. Game estimates, not restaurant data. */
+/* Label colours follow the code on Mala Town's menu board. */
+const GROUPS = {
+  meat: { color: '#c93621' }, soy: { color: '#e9b44c', ink: '#2b1a1c' }, veg: { color: '#2f7d4a' },
+  mush: { color: '#3b2f80' }, starch: { color: '#b85a1c' }, made: { color: '#2a7fb0' },
+};
+
+/* g = typical weight of one piece. Game estimates, not restaurant data.
+   big = tongs hold one at a time; slippery = shakes loose more easily. */
 const CATEGORIES = [
   { id: 'veg', name: 'Greens', zh: '蔬菜', items: [
-    { id: 'bokchoy', name: 'Bok choy', zh: '青菜', g: 26 },
-    { id: 'napa', name: 'Napa cabbage', zh: '娃娃菜', g: 32 },
-    { id: 'lotus', name: 'Lotus root', zh: '藕片', g: 20 },
-    { id: 'potato', name: 'Potato', zh: '土豆片', g: 18 },
-    { id: 'broccoli', name: 'Broccoli', zh: '西兰花', g: 24 },
-    { id: 'corn', name: 'Corn', zh: '玉米', g: 62 } ] },
+    { id: 'bokchoy', name: 'Bok choy', zh: '青菜', g: 18, group: 'veg' },
+    { id: 'napa', name: 'Napa cabbage', zh: '娃娃菜', g: 18, group: 'veg' },
+    { id: 'lotus', name: 'Lotus root', zh: '藕片', g: 14, group: 'veg' },
+    { id: 'potato', name: 'Potato', zh: '土豆片', g: 10, group: 'starch' },
+    { id: 'broccoli', name: 'Broccoli', zh: '西兰花', g: 14, group: 'veg' },
+    { id: 'corn', name: 'Corn', zh: '玉米', g: 55, group: 'starch', big: true } ] },
   { id: 'tofu', name: 'Mushroom & tofu', zh: '菌豆', items: [
-    { id: 'enoki', name: 'Enoki', zh: '金针菇', g: 30 },
-    { id: 'woodear', name: 'Wood ear', zh: '木耳', g: 14 },
-    { id: 'shiitake', name: 'Shiitake', zh: '香菇', g: 23 },
-    { id: 'friedtofu', name: 'Fried tofu', zh: '油豆腐', g: 12 },
-    { id: 'yuba', name: 'Tofu skin', zh: '腐竹', g: 20 },
-    { id: 'kelp', name: 'Kelp knot', zh: '海带结', g: 16 } ] },
+    { id: 'enoki', name: 'Enoki', zh: '金针菇', g: 15, group: 'mush' },
+    { id: 'woodear', name: 'Wood ear', zh: '木耳', g: 6, group: 'mush' },
+    { id: 'shiitake', name: 'Shiitake', zh: '香菇', g: 14, group: 'mush' },
+    { id: 'friedtofu', name: 'Fried tofu', zh: '油豆腐', g: 12, group: 'soy' },
+    { id: 'yuba', name: 'Tofu skin', zh: '腐竹', g: 12, group: 'soy' },
+    { id: 'kelp', name: 'Kelp knot', zh: '海带结', g: 12, group: 'veg' } ] },
   { id: 'meat', name: 'Meat & sea', zh: '荤菜', items: [
-    { id: 'beef', name: 'Beef roll', zh: '肥牛卷', g: 21 },
-    { id: 'spam', name: 'Luncheon meat', zh: '午餐肉', g: 24 },
-    { id: 'shrimp', name: 'Shrimp', zh: '虾', g: 18 },
-    { id: 'fishball', name: 'Fish ball', zh: '鱼丸', g: 19 },
-    { id: 'crab', name: 'Crab stick', zh: '蟹棒', g: 17 },
-    { id: 'egg', name: 'Quail egg', zh: '鹌鹑蛋', g: 10 } ] },
+    { id: 'beef', name: 'Beef roll', zh: '肥牛卷', g: 15, group: 'meat' },
+    { id: 'spam', name: 'Luncheon meat', zh: '午餐肉', g: 18, group: 'made' },
+    { id: 'shrimp', name: 'Shrimp', zh: '虾', g: 14, group: 'meat', slippery: true },
+    { id: 'fishball', name: 'Fish ball', zh: '鱼丸', g: 17, group: 'made', slippery: true },
+    { id: 'crab', name: 'Crab stick', zh: '蟹棒', g: 15, group: 'made' },
+    { id: 'egg', name: 'Quail egg', zh: '鹌鹑蛋', g: 10, group: 'meat', slippery: true } ] },
   { id: 'noodle', name: 'Noodles', zh: '主食', items: [
-    { id: 'ramen', name: 'Instant noodles', zh: '方便面', g: 82 },
-    { id: 'udon', name: 'Udon', zh: '乌冬面', g: 105 },
-    { id: 'wide', name: 'Wide glass noodles', zh: '宽粉', g: 64 },
-    { id: 'ricecake', name: 'Rice cakes', zh: '年糕', g: 28 } ] },
+    { id: 'ramen', name: 'Instant noodles', zh: '方便面', g: 80, group: 'starch', big: true },
+    { id: 'udon', name: 'Udon', zh: '乌冬面', g: 100, group: 'starch', big: true },
+    { id: 'wide', name: 'Wide glass noodles', zh: '宽粉', g: 45, group: 'starch', big: true },
+    { id: 'ricecake', name: 'Rice cakes', zh: '年糕', g: 12, group: 'starch', slippery: true } ] },
 ];
 const ITEMS = Object.fromEntries(CATEGORIES.flatMap(c => c.items.map(i => [i.id, i])));
 
-const MAX_GRAMS = 1200, MAX_PIECES = 45;
+const MAX_GRAMS = 1200, MAX_PIECES = 80;
 
 /* The one pricing rule. A shop's minimum weight is billed as a floor. */
 function bill(shop, grams) {
