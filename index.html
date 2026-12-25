@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mala Paris 麻辣巴黎</title>
-<meta name="description" content="Fill a malatang bowl, guess the bill, and pay real Paris prices.">
+<meta name="description" content="Gắp đầy một bát malatang, đoán giá, rồi trả đúng giá thật ở Paris.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&amp;family=Noto+Sans+SC:wght@400;700&amp;family=Saira+Condensed:wght@600&amp;family=ZCOOL+QingKe+HuangYou&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="title">
@@ -15,72 +15,88 @@
 
 <button id="sound" class="chip" aria-pressed="true">Sound on</button>
 
+<details id="ticket" hidden><summary></summary><ul></ul></details>
+
+<div id="langs" role="group" data-i18n-aria="Language"></div>
+
 <main>
   <section class="screen" id="title">
     <h1><span lang="zh">麻辣巴黎</span>Mala Paris</h1>
-    <p class="lede">Walk in, take the tongs and fill a bowl. Nobody tells you what it weighs. Guess the bill, then pay what Paris really charges.</p>
-    <button class="btn" data-go="shops">Pick a restaurant</button>
+    <p class="lede"><bdi data-i18n>Walk in, take the tongs and fill a bowl. Nobody tells you what it weighs. Guess the bill, then pay what Paris really charges.</bdi></p>
+    <div class="after"><button class="btn" data-go="shops"><bdi data-i18n>Pick a restaurant</bdi></button><button class="btn ghost light" data-passport><bdi data-i18n>Food passport</bdi></button></div>
     <p class="best" id="best"></p>
   </section>
 
   <section class="screen" id="shops" hidden>
-    <h2 tabindex="-1">Where are we eating? <span lang="zh">去哪家</span></h2>
+    <h2 tabindex="-1"><bdi data-i18n>Where are we eating?</bdi> <span lang="zh">去哪家</span></h2>
+    <div class="setup"><div id="modes" role="group" data-i18n-aria="Challenge"></div><button class="btn ghost light" data-passport id="passport-count"></button></div>
     <div id="shop-list"></div>
     <details class="paper note">
-      <summary>About these prices</summary>
+      <summary><bdi data-i18n>About these prices</bdi></summary>
       <p id="checked"></p>
-      <p>Found, but with no price per 100 g online, so not playable:</p>
+      <p><bdi data-i18n>Found, but with no price per 100 g online, so not playable:</bdi></p>
       <ul id="unpriced"></ul>
-      <p>Ingredient weights are game estimates. No broth surcharges were listed, so broth is treated as included. This is a fan game with no link to any restaurant.</p>
+      <p><bdi data-i18n>On the shelves, coloured labels are foods we confirmed at that restaurant, pale labels are typical ones that fill the gaps. Fridges change with the season. Ingredient weights are game estimates. No broth surcharges were listed, so broth is treated as included. This is a fan game with no link to any restaurant.</bdi></p>
     </details>
   </section>
 
   <section class="screen hud" id="room" hidden>
-    <div class="paper"><p id="goal" role="status"></p><p class="small" id="howto">Walk with the arrow keys or WASD, or tap where you want to go.</p></div>
+    <div class="paper"><p id="goal" role="status"></p><p class="small" id="howto"><bdi data-i18n>Walk with the arrow keys or WASD, or tap where you want to go.</bdi></p></div>
     <button class="btn" id="use" hidden></button>
-    <button class="chip leave" data-go="shops">Leave</button>
+    <button class="chip leave" data-go="shops"><bdi data-i18n>Leave</bdi></button>
   </section>
 
   <section class="screen hud" id="tongs" hidden>
-    <div class="paper"><p id="tong-msg" role="status"></p></div>
+    <div class="paper"><p id="tong-msg" role="status"></p><p class="small" id="pale"><bdi data-i18n>Pale label: typical food, not confirmed here.</bdi></p></div>
     <button class="btn ghost light" id="prev-shelf"></button><button class="btn ghost light" id="next-shelf"></button>
-    <button class="btn" id="step-back">Step back</button>
+    <button class="btn" id="step-back"><bdi data-i18n>Step back</bdi></button>
   </section>
 
   <section class="screen side" id="till" hidden>
     <div class="paper">
-      <header><h2 tabindex="-1">What will it cost? <span lang="zh">猜价</span></h2><p class="shop-line"></p></header>
+      <header><h2 tabindex="-1" id="till-title"><bdi></bdi> <span lang="zh">猜价</span></h2><p class="shop-line"></p></header>
       <div id="guessing">
         <p id="heft"></p>
-        <output id="guess-out" for="guess"></output>
-        <input type="range" id="guess" min="1" max="40" step="0.1" value="12" aria-label="Your guess in euros">
-        <footer><button class="btn ghost" id="to-room">Back to the shelf</button><button class="btn" id="lock">Lock my guess</button></footer>
+        <div id="guess-box"><output id="guess-out" for="guess"></output>
+        <input type="range" id="guess" min="1" max="40" step="0.1" value="12" data-i18n-aria="Your guess in euros"></div>
+        <footer><button class="btn ghost" id="to-room"><bdi data-i18n>Back to the shelf</bdi></button><button class="btn" id="lock">Lock my guess</button></footer>
       </div>
       <div id="weighed" hidden>
         <p id="weighed-msg" role="status"></p>
-        <footer><button class="btn" data-go="broth">Choose the broth</button></footer>
+        <footer><button class="btn" data-go="broth"><bdi data-i18n>Choose the broth</bdi></button></footer>
       </div>
     </div>
   </section>
 
   <section class="screen side" id="broth" hidden>
     <div class="paper">
-      <header><h2 tabindex="-1">Choose your pot <span lang="zh">汤底</span></h2><p class="shop-line"></p></header>
-      <div id="broths" role="group" aria-label="Broth"></div>
+      <header><h2 tabindex="-1"><bdi data-i18n>Choose your pot</bdi> <span lang="zh">汤底</span></h2><p class="shop-line"></p></header>
+      <div id="broths" role="group" data-i18n-aria="Broth"></div>
       <p class="small" id="broth-note"></p>
-      <h3>Heat <span lang="zh">辣度</span></h3>
-      <div id="spices" role="group" aria-label="Heat"></div>
-      <footer><button class="btn" id="to-seat" disabled>Take my number</button></footer>
+      <h3><bdi data-i18n>Heat</bdi> <span lang="zh">辣度</span></h3>
+      <div id="spices" role="group" data-i18n-aria="Heat"></div>
+      <div id="side-box"><h3><bdi data-i18n>On the side</bdi> <span lang="zh">单点</span></h3><div id="sides" role="group" data-i18n-aria="On the side"></div></div>
+      <footer><button class="btn" id="to-seat" disabled><bdi data-i18n>Take my number</bdi></button></footer>
     </div>
   </section>
 
   <section class="screen side" id="bill" hidden>
     <div id="receipt" tabindex="-1"></div>
-    <div class="after"><button class="btn" id="again">Another bowl here</button><button class="btn ghost light" data-go="shops">Change restaurant</button></div>
+    <div class="after"><button class="btn" id="retry" hidden><bdi data-i18n>Try this one again</bdi></button><button class="btn" id="again"><bdi data-i18n>Another bowl here</bdi></button><button class="btn ghost light" data-passport><bdi data-i18n>Passport</bdi></button><button class="btn ghost light" data-go="shops"><bdi data-i18n>Change restaurant</bdi></button></div>
   </section>
 </main>
 
+<dialog id="passport" aria-labelledby="passport-title">
+  <h2 id="passport-title" tabindex="-1"><bdi data-i18n>Paris food passport</bdi> <span lang="zh">美食护照</span></h2>
+  <p id="passport-sum"></p>
+  <div id="stamps"></div>
+  <p class="small"><bdi data-i18n>Earn at least one star on an order or a budget to get a restaurant’s stamp. Orders get harder with every bowl worth two stars or more.</bdi></p>
+  <form method="dialog"><button class="btn"><bdi data-i18n>Close</bdi></button></form>
+</dialog>
+
+<script src="js/i18n.js"></script>
 <script src="js/data.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scene.js"></script>

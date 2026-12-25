@@ -2,10 +2,11 @@
    Layout follows photos of Mala Town (rue de Turbigo): fridge wall, brick till, wooden tables.
    Room knows where things are and who walks; game.js decides which stations are active and what they do. */
 const Room = (() => {
+  const tr = window.t; // `t` is the clock in this file
   const TAU = Math.PI * 2, WW = 1600, WH = 1000, PAPER = '#fff8e8', INK = '#0d2629', RED = '#d8402b', GOLD = '#e9b44c', STEEL = '#cdd8d6';
   const SPEED = 330, R = 18, CELL = 25, COLS = WW / CELL, ROWS = WH / CELL;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const FRIDGE = { x: 230, w: 780 }, SEC = FRIDGE.w / 4;
+  const FRIDGE = { x: 230, w: 780 }, SEC = FRIDGE.w / CATEGORIES.length;
   const TABLES = [[400, 690], [800, 690], [1200, 690], [400, 905], [800, 905], [1200, 905]].map(([x, y], i) => ({ x, y, n: i + 1, guests: [] }));
   const LOOKS = [ { coat: '#2f7f9a', hair: '#2b1a1c' }, { coat: '#b8456b', hair: '#5a3420' }, { coat: '#6b8f3a', hair: '#1d1a22' }, { coat: '#8a6bb0', hair: '#a5672e' } ];
   TABLES[0].guests = [[-1, LOOKS[0]]]; TABLES[1].guests = [[-1, LOOKS[1]], [1, LOOKS[2]]]; TABLES[4].guests = [[1, LOOKS[3]]];
@@ -19,7 +20,7 @@ const Room = (() => {
   const BLOCKS = [[0, 0, WW, 400], [60, 0, 150, 458], [FRIDGE.x, 0, FRIDGE.w, 470], [1080, 0, 430, 470], [1520, 400, 80, 75], ...TABLES.map(t => [t.x - 155, t.y - 75, 310, 80])];
 
   const newPerson = (x, y, look) => ({ x, y, dir: 'down', phase: 0, moving: false, path: [], done: null, ...look });
-  let me, waiter, bg, bgScale = 0, bgShop = null, shop = null, active = [], near = null, contents = [], seat = null, served = false, posts = [], t = 0, cam = { x: 0, y: 0, s: 1 };
+  let me, waiter, shelves = CATEGORIES, bg, bgScale = 0, bgShop = null, shop = null, active = [], near = null, contents = [], seat = null, served = false, posts = [], t = 0, cam = { x: 0, y: 0, s: 1 };
   const keys = new Set(), on = { use() {}, near() {} };
 
   /* ---------- walking ---------- */
@@ -74,7 +75,7 @@ const Room = (() => {
   /* ---------- drawing helpers ---------- */
   const rect = (g, x, y, w, h, fill, r = 0) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const oval = (g, x, y, rx, ry, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
-  const text = (g, s, x, y, size, fill, display = true) => { g.fillStyle = fill; g.font = `${size}px ${display ? '"ZCOOL QingKe HuangYou",' : ''}"Noto Sans SC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+  const text = (g, s, x, y, size, fill, display = true, max = 1e4) => { g.fillStyle = fill; g.font = `${display ? '600 ' : ''}${size}px ${display ? '"Saira Condensed","ZCOOL QingKe HuangYou",' : '"Noto Sans",'}"Noto Sans SC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, max); };
 
   function person(g, p) {
     const side = p.dir === 'left' || p.dir === 'right', back = p.dir === 'up', sw = p.moving ? Math.sin(p.phase) : 0, hop = p.moving && !calm ? Math.abs(Math.cos(p.phase)) * 4 : 0;
@@ -128,19 +129,19 @@ const Room = (() => {
     const { x: fx, w: fw } = FRIDGE; oval(g, fx + fw / 2, 470, fw / 2 + 10, 12, 'rgba(20,20,20,.25)');
     rect(g, fx - 8, 104, fw + 16, 366, '#8b999a', 8); rect(g, fx, 112, fw, 262, '#e9efe2', 4);
     rect(g, fx - 14, 22, fw + 28, 88, '#fbf4e2', 6); rect(g, fx - 14, 22, 300, 88, shop.color, [6, 0, 0, 6]); text(g, shop.name, fx + 136, 53, 37, PAPER); text(g, shop.zh, fx + 136, 88, 24, PAPER);
-    ['1 选菜 Pick', '2 称重 Weigh', '3 汤底 Broth'].forEach((s, i) => { text(g, s, fx + 372 + i * 164, 66, 25, i % 2 ? RED : '#2b1a1c'); if (i) text(g, '›', fx + 290 + i * 164, 64, 34, GOLD); });
+    ['1 选菜 ' + tr('Pick'), '2 称重 ' + tr('Weigh'), '3 汤底 ' + tr('Broth')].forEach((s, i) => { text(g, s, fx + 372 + i * 164, 66, 25, i % 2 ? RED : '#2b1a1c', true, 142); if (i) text(g, '›', fx + 290 + i * 164, 64, 34, GOLD); });
     const shelf = (y, h) => { rect(g, fx, y, fw, h, '#a9b6b6'); g.fillStyle = '#fff7cf'; g.fillRect(fx, y + h, fw, 5); };
     for (let i = 0; i < 26; i++) { const x = fx + 22 + i * 29; if (i % 7 === 6) continue; const c = ['#d8402b', '#3f8f5b', '#ee7f35', '#2f7f9a', '#e9b44c'][(i * 3) % 5]; rect(g, x, 122, 16, 34, c, 4); rect(g, x + 2, 118, 12, 5, STEEL, 2); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + 3, 126, 3, 26); } shelf(156, 9);
-    CATEGORIES.forEach((c, s) => { const n = Math.ceil(c.items.length / 2); c.items.forEach((it, i) => { const row = Math.floor(i / n), w = SEC / n, x = fx + s * SEC + (i % n) * w, y = row ? 282 : 186, h = row ? 74 : 56;
+    shelves.forEach((c, s) => { const list = c.items.slice(0, 6), n = Math.ceil(list.length / 2); list.forEach((it, i) => { const row = Math.floor(i / n), w = SEC / n, x = fx + s * SEC + (i % n) * w, y = row ? 282 : 186, h = row ? 74 : 56;
       rect(g, x + 4, y, w - 8, h, '#93a2a3', 6); rect(g, x + 8, y + 4, w - 16, h - 8, '#c3cecd', 4);
       for (let k = 0; k < 9; k++) { const q = w * .5; g.drawImage(Sprites.get(it.id), x + w / 2 - q / 2 + (k % 3 - 1) * w * .22, y + h * .42 - q / 2 + (Math.floor(k / 3) - 1) * h * .2, q, q); }
-      rect(g, x + w / 2 - 15, y + h + 3, 30, 10, GROUPS[it.group].color, 3); }); });
+      rect(g, x + w / 2 - 12, y + h + 3, 24, 9, GROUPS[it.group].color, 3); }); });
     g.fillStyle = '#a9b6b6'; g.fillRect(fx, 254, fw, 7); g.fillStyle = '#fff7cf'; g.fillRect(fx, 261, fw, 5); // label strips stay visible on the steel
-    CATEGORIES.forEach((c, s) => { rect(g, fx + s * SEC + 5, 378, SEC - 10, 84, '#bccac9', 4); text(g, c.zh, fx + (s + .5) * SEC, 408, 32, '#33484a'); text(g, c.name, fx + (s + .5) * SEC, 439, 17, '#33484a', false); });
+    CATEGORIES.forEach((c, s) => { rect(g, fx + s * SEC + 5, 378, SEC - 10, 84, '#bccac9', 4); text(g, c.zh, fx + (s + .5) * SEC, 408, 30, '#33484a'); text(g, c.name, fx + (s + .5) * SEC, 439, 14.5, '#33484a', false, SEC - 16); });
     // till wall: slate bricks
     rect(g, 1080, 0, 430, 400, '#1f2b31'); for (let r = 0; r < 14; r++) for (let i = -1; i < 7; i++) { const x = 1080 + i * 70 + (r % 2) * 35, a = Math.max(1080, x + 2), b = Math.min(1510, x + 68); if (b > a) rect(g, a, r * 28 + 2, b - a, 24, ['#3a4a52', '#33434b', '#42535b'][(r * 3 + i + 7) % 3], 2); }
     rect(g, 1120, 128, 350, 12, '#a8673a', 3); for (let i = 0; i < 9; i++) rect(g, 1132 + i * 37, 100, 22, 28, i % 3 ? 'rgba(214,234,234,.75)' : '#cf6040', [3, 3, 7, 7]);
-    rect(g, 1130, 24, 330, 58, shop.color, 6); text(g, '收银台 Caisse', 1295, 54, 33, PAPER);
+    rect(g, 1130, 24, 330, 58, shop.color, 6); text(g, '收银台 ' + tr('Till'), 1295, 54, 33, PAPER);
     if (shop.min) { rect(g, 1395, 170, 100, 74, '#1f3f9a', 5); text(g, '起重', 1445, 193, 25, '#fff'); text(g, shop.min + ' g', 1445, 223, 22, '#fff', false); }
     // door mat
     rect(g, 50, 880, 170, 88, '#7d2430', 8); g.strokeStyle = GOLD; g.lineWidth = 3; g.strokeRect(60, 890, 150, 68); text(g, '欢迎', 135, 926, 44, GOLD);
@@ -158,12 +159,12 @@ const Room = (() => {
   function table(g, b) {
     oval(g, b.x, b.y, 145, 13, 'rgba(20,20,20,.2)');
     for (const s of [-1, 1]) { const x = b.x + s * 122; rect(g, x - 20, b.y - 34, 40, 9, '#d9a263', 4); for (const q of [-16, 11]) rect(g, x + q, b.y - 28, 5, 28, '#a8673a'); rect(g, x + s * 16 - 4, b.y - 84, 8, 56, '#b97d46', 4); }
-    for (const [s, look] of b.guests) person(g, { ...look, x: b.x + s * 112, y: b.y + 2, dir: s < 0 ? 'right' : 'left', sit: true, eating: true });
+    for (const [s, look] of b.guests) person(g, { ...look, x: b.x + s * 112, y: b.y + 2, dir: s < 0 ? 'right' : 'left', sit: true, eating: !look.waiting });
     if (seat === b) person(g, me);
     rect(g, b.x - 78, b.y - 30, 9, 30, '#8f5529'); rect(g, b.x + 69, b.y - 30, 9, 30, '#8f5529'); rect(g, b.x - 92, b.y - 66, 184, 38, '#d9a263', 6); rect(g, b.x - 92, b.y - 36, 184, 11, '#b97d46', [0, 0, 6, 6]);
     g.strokeStyle = '#c99254'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x - 84, b.y - 54); g.lineTo(b.x + 84, b.y - 54); g.moveTo(b.x - 84, b.y - 44); g.lineTo(b.x + 84, b.y - 44); g.stroke();
     for (const s of [-1, 1]) { rect(g, b.x + s * 24 - 6, b.y - 72, 12, 17, '#5d7f92', 3); g.strokeStyle = '#4b2a18'; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x + s * 74, b.y - 44); g.lineTo(b.x + s * 44, b.y - 40); g.stroke(); }
-    for (const [s] of b.guests) { oval(g, b.x + s * 60, b.y - 55, 24, 9, '#2b6f8f'); oval(g, b.x + s * 60, b.y - 56, 20, 7, '#c9552e'); }
+    for (const [s, look] of b.guests) if (!look.waiting) { oval(g, b.x + s * 60, b.y - 55, 24, 9, '#2b6f8f'); oval(g, b.x + s * 60, b.y - 56, 20, 7, '#c9552e'); }
     if (seat === b) { rect(g, b.x - 13, b.y - 118, 26, 60, '#1f3f9a', [13, 13, 2, 2]); text(g, b.n, b.x, b.y - 96, 24, '#fff'); if (served) miniBowl(g, b.x - 58, b.y - 64, 'peony'); }
   }
   function lamp(g, x, len, i) { // rattan shade
@@ -176,7 +177,7 @@ const Room = (() => {
     const d = new Path2D('M0 22L-20-4Q-24-26 0-26Q24-26 20-4Z'); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = PAPER; g.stroke(d); g.fillStyle = hot ? '#e88a1a' : RED; g.fill(d); oval(g, 0, -9, 7, 7, PAPER); g.restore();
   }
   /* Signposts on the screen edge for active stations that are out of view (phones). One per side. */
-  const kind = id => id === 'rack' ? 'Bowls' : id === 'till' ? 'Till' : id.startsWith('table') ? 'Table' : 'Fridge';
+  const kind = id => tr(id === 'rack' ? 'Bowls' : id === 'till' ? 'Till' : id.startsWith('table') ? 'Table' : 'Fridge');
   function signposts(W) {
     const out = {}; if (seat) return [];
     for (const id of active) {
@@ -218,7 +219,8 @@ const Room = (() => {
     get near() { return near; }, get me() { return me; }, screenOf: (x, y) => [(x - cam.x) * cam.s, (y - cam.y) * cam.s], stations: STATIONS,
     key(code, down) { if (!DIRS[code]) return false; down ? keys.add(code) : keys.delete(code); return true; },
     stopKeys() { keys.clear(); },
-    enterShop(s) { shop = s; me = newPerson(135, 850, { coat: '#eaa52f', hair: '#2b1a1c', bun: true, scarf: true }); waiter = newPerson(1310, 385, { coat: '#24468f', hair: '#1d1a22', apron: true }); seat = null; served = false; near = null; contents = []; cam.s = 0; },
+    /* withFriend: someone waits for their order at table 3 */
+    enterShop(s, withFriend) { shop = s; bgShop = null; TABLES[2].guests = withFriend ? [[1, { coat: '#d8573f', hair: '#3a2430', bun: true, waiting: true }]] : []; shelves = shelvesOf(s); me = newPerson(135, 850, { coat: '#eaa52f', hair: '#2b1a1c', bun: true, scarf: true }); waiter = newPerson(1310, 385, { coat: '#24468f', hair: '#1d1a22', apron: true }); seat = null; served = false; near = null; contents = []; cam.s = 0; },
     setActive(ids) { active = ids; near = null; },
     carry(kind, ids) { me.carry = kind; contents = ids; },
     /* Sit at a table; the waiter then brings the bowl over and `done` runs. */

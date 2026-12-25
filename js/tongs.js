@@ -2,6 +2,7 @@
    Press to squeeze, carry while holding, release to let go. How many pieces you get depends on
    what is really between the tips; jerky moves shake pieces loose. Nothing here shows a weight. */
 const Tongs = (() => {
+  const say = window.t; // `t` is the clock in this file
   const TAU = Math.PI * 2, STEEL = '#dfe8e6';
   const rand = (a, b) => a + Math.random() * (b - a), lerp = (a, b, k) => a + (b - a) * k;
   const on = { drop() { return true; }, lift() { return []; }, say() {} };
@@ -19,12 +20,11 @@ const Tongs = (() => {
     layout(innerWidth, innerHeight);
   }
   function layout(w, h) {
-    W = w; H = h; const wide = W > 820, n = Math.ceil(trays.length / 2);
+    W = w; H = h; const wide = W > 820, n = trays.length > 9 ? 4 : trays.length > 4 ? 3 : 2, rows = Math.ceil(trays.length / n);
     const area = wide ? { x: 30, y: 118, w: W * .64 - 40, h: H - 228 } : { x: 8, y: 66, w: W - 16, h: H * .47 };
-    trays.forEach((tr, i) => { const gw = area.w / n, gh = area.h / 2; Object.assign(tr, { x: area.x + (i % n) * gw + 5, y: area.y + Math.floor(i / n) * gh + 4, w: gw - 10, h: gh - (wide ? 48 : 44) }); tr.size = Math.min(tr.w * .42, tr.h * .5) * (item(tr).big ? 1.35 : 1); });
+    trays.forEach((tr, i) => { const gw = area.w / n, gh = area.h / rows; Object.assign(tr, { x: area.x + (i % n) * gw + 5, y: area.y + Math.floor(i / n) * gh + 4, w: gw - 10, h: gh - (wide ? 48 : 44) }); tr.size = Math.min(tr.w * .42, tr.h * .5) * (tr.item.big ? 1.35 : 1); });
     if (!tip.x) { tip.x = tip.px = W * .55; tip.y = tip.py = H * .5; }
   }
-  const item = tr => tr.item;
   const trayAt = (x, y) => trays.find(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
   const reach = () => Math.min(W, H) * .046;
   const spot = (tr, p) => [tr.x + tr.w * (.5 + p.x), tr.y + tr.h * (.5 + p.y)];
@@ -34,10 +34,10 @@ const Tongs = (() => {
     if (tr) {
       const hits = tr.pieces.map(p => ({ p, d: Math.hypot(spot(tr, p)[0] - tip.x, spot(tr, p)[1] - tip.y) })).filter(q => q.d < reach() * (tr.item.big ? 1.6 : 1)).sort((a, b) => a.d - b.d).slice(0, tr.item.big ? 1 : 6);
       held = hits.map(({ p }) => ({ id: tr.item.id, g: p.g, rot: p.rot, dx: rand(-.3, .3), dy: rand(-.15, .45) })); tr.pieces = tr.pieces.filter(p => !hits.some(q => q.p === p));
-      if (held.length) { Sound.grab(); on.say(`Got some ${tr.item.name.toLowerCase()}. Keep holding, and let go over the bowl.`); } else on.say('Nothing between the tips. Aim for the pile.');
+      if (held.length) { Sound.grab(); on.say(say('Got it: {s}. Keep holding, and let go over the bowl.', { s: tr.item.name })); } else on.say(say('Nothing between the tips. Aim for the pile.'));
     } else {
       held = on.lift(tip.x, tip.y, reach()).map(p => ({ ...p, rot: 0, dx: rand(-.3, .3), dy: rand(-.15, .45) }));
-      if (held.length) { Sound.back(); on.say('Lifted out of the bowl. Let go away from the bowl to put it back.'); }
+      if (held.length) { Sound.back(); on.say(say('Lifted out of the bowl. Let go away from the bowl to put it back.')); }
     }
   }
   function letGo(p, slipped) {
@@ -54,7 +54,7 @@ const Tongs = (() => {
     const want = tip.down ? (held.length ? .72 : 1) : 0; tip.grip += Math.sign(want - tip.grip) * Math.min(Math.abs(want - tip.grip), dt * 7);
     if (tip.down && !tip.tried && tip.grip > .7) squeeze();
     const limit = Math.min(W, H) * 2.6; // jerky carrying shakes the outer pieces loose
-    if (held.length && tip.speed > limit) { const i = held.findIndex(p => Math.random() < dt * 2.2 * (ITEMS[p.id].slippery ? 3 : 1)); if (i >= 0) { const [p] = held.splice(i, 1); letGo(p, true); on.say('Too fast, one slipped out of the tongs.'); } }
+    if (held.length && tip.speed > limit) { const i = held.findIndex(p => Math.random() < dt * 2.2 * (ITEMS[p.id].slippery ? 3 : 1)); if (i >= 0) { const [p] = held.splice(i, 1); letGo(p, true); on.say(say('Too fast, one slipped out of the tongs.')); } }
     falling = falling.filter(p => { p.k += dt * 2.6; const [x, y] = p.tr ? [p.tr.x + p.tr.w / 2, p.tr.y + p.tr.h / 2] : [p.sx, H + 80]; p.x = lerp(p.sx, x, p.k); p.y = lerp(p.sy, y, p.k) - Math.sin(p.k * Math.PI) * 60; if (p.k < 1) return true; if (p.tr) { p.tr.pieces.push({ ...fresh(p.tr, 1), g: p.g }); p.tr.pieces.sort(byDepth); } return false; });
     for (const tr of trays) { for (const p of tr.pieces) p.pop = Math.min(1, p.pop + dt * 4); if (tr.pieces.length < tr.max && (tr.wait += dt) > .8 && trayAt(tip.x, tip.y) !== tr) { tr.wait = 0; tr.pieces.push(fresh(tr)); tr.pieces.sort(byDepth); } }
   }
@@ -68,8 +68,11 @@ const Tongs = (() => {
     for (const tr of trays) {
       rect(g, tr.x - 3, tr.y + 8, tr.w + 6, tr.h + 2, 'rgba(30,50,50,.3)', 16); rect(g, tr.x, tr.y, tr.w, tr.h, '#eef3f1', 14); rect(g, tr.x + 7, tr.y + 7, tr.w - 14, tr.h - 14, '#8fa0a1', 9); rect(g, tr.x + 10, tr.y + 14, tr.w - 20, tr.h - 24, '#b6c3c3', 8);
       g.save(); g.beginPath(); g.roundRect(tr.x + 2, tr.y - tr.h * .2, tr.w - 4, tr.h * 1.2 - 3, 12); g.clip(); for (const p of tr.pieces) { const [x, y] = spot(tr, p); sprite(g, tr.item.id, x, y - (1 - p.pop) * 40, tr.size * (.6 + .4 * p.pop), p.rot); } g.restore();
-      const lw = Math.min(tr.w - 6, 190), lx = tr.x + tr.w / 2 - lw / 2, ly = tr.y + tr.h + 5; rect(g, lx, ly, lw, 34, GROUPS[tr.item.group].color, 5); g.fillStyle = GROUPS[tr.item.group].ink || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '700 14px "Noto Sans SC",sans-serif'; g.fillText(tr.item.zh, tr.x + tr.w / 2, ly + 10, lw - 8); g.font = '12px "Noto Sans SC",sans-serif'; g.fillText(tr.item.name, tr.x + tr.w / 2, ly + 25, lw - 8);
+      const lw = Math.min(tr.w - 2, 190), lx = tr.x + tr.w / 2 - lw / 2, ly = tr.y + tr.h + 5, { color, ink } = GROUPS[tr.item.group], sure = tr.item.sure;
+      rect(g, lx, ly, lw, 34, color, 5); if (!sure) rect(g, lx + 2, ly + 2, lw - 4, 30, '#fbf4e2', 4); g.fillStyle = sure ? ink || '#fff' : '#3b3a36';
+      // pale label = typical food, not confirmed at this restaurant
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 14px "Noto Sans SC",sans-serif'; g.fillText(tr.item.zh, tr.x + tr.w / 2, ly + 10, lw - 8); g.font = '12px "Noto Sans","Noto Sans SC",sans-serif'; g.fillText(tr.item.name, tr.x + tr.w / 2, ly + 25, lw - 8);
     }
   }
   function arm(g, side, L) {
